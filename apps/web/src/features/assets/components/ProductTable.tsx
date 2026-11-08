@@ -14,7 +14,14 @@ interface ProductTableProps {
 
 const emptyCell = <span className="text-gray-400">—</span>;
 
-/** Bảng sản phẩm: tên + link (mở tab mới), loại, mô tả, phòng ban, người phụ trách, dự án, trạng thái, thao tác. */
+/** "Giáo dục · Công ty ABC" — dòng phụ dưới tên sản phẩm; trống cả hai → null. */
+const clientLine = (product: Product) =>
+  [product.industry, product.customerName].filter(Boolean).join(' · ') || null;
+
+/**
+ * Bảng sản phẩm: tên + ngành nghề / khách hàng + link (mở tab mới), loại, mô tả, phòng ban, người phụ trách, dự án,
+ * trạng thái, thao tác.
+ */
 export function ProductTable({ products, canOpenProfile, onEdit, onArchive }: ProductTableProps) {
   const columns: TableColumn<Product>[] = [
     {
@@ -24,6 +31,7 @@ export function ProductTable({ products, canOpenProfile, onEdit, onArchive }: Pr
       render: (product) => (
         <div className="min-w-0">
           <p className="font-medium text-gray-900">{product.name}</p>
+          {clientLine(product) && <p className="text-xs text-gray-600">{clientLine(product)}</p>}
           {/* noopener noreferrer: trang được mở không điều khiển được tab CRM. */}
           <a
             href={product.url}

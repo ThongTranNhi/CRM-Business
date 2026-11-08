@@ -35,10 +35,11 @@ chưa thì dừng với thông báo `Chạy <tên file> trước`. Lỡ chạy l
 | 25  | `20261022090000_product_kind.sql`                     |                            |
 | 26  | `20261023090000_executive_overview.sql`               |                            |
 | 27  | `20261105090000_employees_own_name_change.sql`        | 05/11/2026                 |
+| 29  | `20261109090000_product_portfolio.sql`                |                            |
 
 Sau đó (chỉ môi trường dev): `supabase/seed.sql`, rồi chạy kiểm tra `supabase/tests/soft_delete_views.sql`
-`supabase/tests/employee_restore_status.sql` và `supabase/tests/work_management_rpcs.sql`, `supabase/tests/task_restore.sql`, `supabase/tests/task_trash.sql`, `supabase/tests/projects.sql`, `supabase/tests/projects_review_fixes.sql`, `supabase/tests/my_tasks.sql`, `supabase/tests/project_owner_handover.sql`, `supabase/tests/notifications.sql`, `supabase/tests/workload.sql`, `supabase/tests/my_task_status_filter.sql`, `supabase/tests/products.sql`, `supabase/tests/product_kind.sql`, `supabase/tests/executive_overview.sql`, `supabase/tests/employees_own_name_change.sql` (tự ROLLBACK, thấy
-thông báo `soft_delete_views: đạt`, `employee_restore_status: đạt`, `work_management_rpcs: đạt`, `task_restore: đạt`, `task_trash: đạt`, `projects: đạt`, `projects_review_fixes: đạt`, `my_tasks: đạt`, `project_owner_handover: đạt`, `notifications: đạt`, `workload: đạt`, `my_task_status_filter: đạt`, `products: đạt`, `product_kind: đạt`, `executive_overview: đạt`, `employees_own_name_change: đạt` là đúng).
+`supabase/tests/employee_restore_status.sql` và `supabase/tests/work_management_rpcs.sql`, `supabase/tests/task_restore.sql`, `supabase/tests/task_trash.sql`, `supabase/tests/projects.sql`, `supabase/tests/projects_review_fixes.sql`, `supabase/tests/my_tasks.sql`, `supabase/tests/project_owner_handover.sql`, `supabase/tests/notifications.sql`, `supabase/tests/workload.sql`, `supabase/tests/my_task_status_filter.sql`, `supabase/tests/products.sql`, `supabase/tests/product_kind.sql`, `supabase/tests/product_portfolio.sql`, `supabase/tests/executive_overview.sql`, `supabase/tests/employees_own_name_change.sql` (tự ROLLBACK, thấy
+thông báo `soft_delete_views: đạt`, `employee_restore_status: đạt`, `work_management_rpcs: đạt`, `task_restore: đạt`, `task_trash: đạt`, `projects: đạt`, `projects_review_fixes: đạt`, `my_tasks: đạt`, `project_owner_handover: đạt`, `notifications: đạt`, `workload: đạt`, `my_task_status_filter: đạt`, `products: đạt`, `product_kind: đạt`, `product_portfolio: đạt`, `executive_overview: đạt`, `employees_own_name_change: đạt` là đúng).
 
 Xem migration đã chạy:
 

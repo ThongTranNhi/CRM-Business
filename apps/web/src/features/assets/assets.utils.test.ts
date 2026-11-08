@@ -16,6 +16,8 @@ const product = (facts: Partial<Product> = {}): Product => ({
   description: null,
   status: 'active',
   kind: 'company',
+  industry: null,
+  customerName: null,
   department: { id: 'd-1', name: 'Kinh doanh' },
   project: null,
   owner: { id: 'e-owner', fullName: 'Chủ', isArchived: false },
@@ -36,6 +38,7 @@ describe('readProductParams', () => {
     const partner = readProductParams(new URLSearchParams('kind=partner'));
     expect(partner.kind).toBe('partner');
     expect(hasProductFilters(partner)).toBe(true);
+    expect(readProductParams(new URLSearchParams('kind=portfolio')).kind).toBe('portfolio');
     expect(hasProductFilters(readProductParams(new URLSearchParams()))).toBe(false);
   });
 });
@@ -66,6 +69,21 @@ describe('productChanges', () => {
   it('changing only the kind sends just the kind', () => {
     const input = productInputOf({ ...productFormOf(product(), ''), kind: 'partner' });
     expect(productChanges(product(), input)).toEqual({ kind: 'partner' });
+  });
+
+  it('portfolio with industry + customer sends those fields; blank text becomes null', () => {
+    const form = productFormOf(product({ industry: 'Giáo dục' }), '');
+    const input = productInputOf({
+      ...form,
+      kind: 'portfolio',
+      industry: '   ',
+      customerName: 'Công ty ABC',
+    });
+    expect(productChanges(product({ industry: 'Giáo dục' }), input)).toEqual({
+      kind: 'portfolio',
+      industry: null,
+      customerName: 'Công ty ABC',
+    });
   });
 
   it('empty description and project become null', () => {

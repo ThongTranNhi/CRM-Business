@@ -6,8 +6,8 @@ export type AssetTab = (typeof ASSET_TABS)[number];
 export const PRODUCT_STATUSES = ['developing', 'active', 'paused', 'discontinued'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
-/** Loại: sản phẩm công ty (mặc định) hoặc website doanh nghiệp hợp tác — tách khỏi trạng thái. */
-export const PRODUCT_KINDS = ['company', 'partner'] as const;
+/** Loại: sản phẩm công ty (mặc định), website doanh nghiệp hợp tác, portfolio — tách khỏi trạng thái. */
+export const PRODUCT_KINDS = ['company', 'partner', 'portfolio'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 export interface ProductPerson {
@@ -24,6 +24,9 @@ export interface Product {
   description: string | null;
   status: ProductStatus;
   kind: ProductKind;
+  /** Ngành nghề, tên khách hàng — chữ tự do, có thể trống. */
+  industry: string | null;
+  customerName: string | null;
   department: { id: string; name: string };
   project: { id: string; name: string } | null;
   owner: ProductPerson;
@@ -46,6 +49,8 @@ export interface ProductInput {
   description: string | null;
   status: ProductStatus;
   kind: ProductKind;
+  industry: string | null;
+  customerName: string | null;
   ownerEmployeeId: string;
   projectId: string | null;
   memberIds: string[];
@@ -54,6 +59,8 @@ export interface ProductInput {
 export interface ProductFormOptions {
   people: { id: string; fullName: string; departmentName: string | null }[];
   projects: { id: string; name: string }[];
+  /** Ngành nghề đã nhập ở sản phẩm khác — gợi ý khi gõ. */
+  industries: string[];
 }
 
 /** Bộ lọc trên URL: `?tab=products&q=&department=&status=&kind=&page=`. */
