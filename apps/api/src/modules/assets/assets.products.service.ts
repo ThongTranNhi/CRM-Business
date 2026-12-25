@@ -60,17 +60,41 @@ async function loadProduct(scope: RequestScope, productId: string) {
   return withPermissions(viewer, product);
 }
 
-/** Người + dự án cho form của một phòng; chỉ người quản lý sản phẩm phòng đó. */
+const startsUpper = (value: string) => value.charAt(0) !== value.charAt(0).toLocaleLowerCase('vi');
+
+/** a nên gợi ý hơn b: dùng nhiều hơn; bằng nhau → viết hoa chữ đầu; rồi theo bảng chữ cái. */
+const isPreferred = ([a, countA]: [string, number], [b, countB]: [string, number]) =>
+  (countA - countB || Number(startsUpper(a)) - Number(startsUpper(b)) || b.localeCompare(a, 'vi')) >
+  0;
+
+/** Cách viết nên gợi ý trong các cách viết của cùng một ngành (không phụ thuộc thứ tự DB trả về). */
+const preferredSpelling = (counts: Map<string, number>): string =>
+  [...counts].reduce((best, entry) => (isPreferred(entry, best) ? entry : best))[0];
+
+/** Ngành nghề khác nhau (không phân biệt hoa thường), theo bảng chữ cái tiếng Việt. */
+export function uniqueIndustries(values: string[]): string[] {
+  const byKey = new Map<string, Map<string, number>>();
+  for (const value of values) {
+    const key = value.toLocaleLowerCase('vi');
+    const spellings = byKey.get(key) ?? new Map<string, number>();
+    spellings.set(value, (spellings.get(value) ?? 0) + 1);
+    byKey.set(key, spellings);
+  }
+  return [...byKey.values()].map(preferredSpelling).sort((a, b) => a.localeCompare(b, 'vi'));
+}
+
+/** Người + dự án + gợi ý ngành nghề cho form của một phòng; chỉ người quản lý sản phẩm phòng đó. */
 export async function getFormOptions(
   scope: RequestScope,
   departmentId: string,
 ): Promise<ProductFormOptions> {
   if (!canManageProducts(await viewerOf(scope), departmentId)) throw forbidden();
-  const [people, projects] = await Promise.all([
+  const [people, projects, industries] = await Promise.all([
     listPeopleOptions(scope.env),
     listProjectOptions(scope.env, departmentId),
+    productsRepository.listIndustries(scope.env),
   ]);
-  return { people, projects };
+  return { people, projects, industries: uniqueIndustries(industries) };
 }
 
 export async function createProduct(scope: RequestScope, input: CreateProductInput) {

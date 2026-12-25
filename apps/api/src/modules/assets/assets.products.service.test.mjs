@@ -40,6 +40,8 @@ const productRow = (facts = {}) => ({
   description: 'Trang bán hàng',
   status: 'active',
   kind: 'partner',
+  industry: 'Bán lẻ',
+  customer_name: 'Công ty ABC',
   updated_at: '2026-10-17T00:00:00Z',
   owner_employee_id: ids.owner,
   owner_name: 'Chủ sản phẩm',
@@ -63,6 +65,12 @@ function fakeDatabase({ caller = me(), rows = [productRow()] } = {}) {
       ]);
     }
     if (path.includes('/projects?')) return Response.json([{ id: 'p-1', name: 'Ra mắt web' }]);
+    if (path.includes('/products?')) {
+      return Response.json(
+        // Postgres sắp "giáo dục" trước "Giáo dục" (QA staging) — kết quả không được phụ thuộc thứ tự này.
+        ['giáo dục', 'Bán lẻ', 'Giáo dục', 'Ẩm thực'].map((industry) => ({ industry })),
+      );
+    }
     if (path.includes('/rpc/crm_create_product')) return Response.json(ids.product);
     if (path.includes('/rpc/')) return new Response(null, { status: 204 });
     return Response.json(rows, {
@@ -97,6 +105,8 @@ test('products service (Tài sản → Sản phẩm)', async (t) => {
       schema.listProductsQuerySchema.parse({ q: 'web', status: 'active', kind: 'partner' }),
     );
     assert.equal(page.data[0].kind, 'partner');
+    assert.equal(page.data[0].industry, 'Bán lẻ');
+    assert.equal(page.data[0].customerName, 'Công ty ABC');
     assert.deepEqual(page.data[0].permissions, {
       canEdit: false,
       canEditContent: true,
@@ -110,7 +120,12 @@ test('products service (Tài sản → Sản phẩm)', async (t) => {
     const list = database.calls.find(({ path }) => path.includes('product_summaries'));
     assert.ok(list.path.includes('archived_at=is.null'));
     assert.ok(list.path.includes('department_archived_at=is.null'));
-    assert.ok(list.path.includes('name=ilike.*web*'));
+    // Ô tìm khớp tên sản phẩm, ngành nghề hoặc tên khách hàng.
+    assert.ok(
+      list.path.includes(
+        'or=(name.ilike."*web*",industry.ilike."*web*",customer_name.ilike."*web*")',
+      ),
+    );
     assert.ok(list.path.includes('status=eq.active'));
     assert.ok(list.path.includes('kind=eq.partner'));
   });
@@ -141,10 +156,25 @@ test('products service (Tài sản → Sản phẩm)', async (t) => {
       product_description: null,
       product_status: 'developing',
       product_kind: 'company',
+      product_industry: null,
+      product_customer_name: null,
       owner_uuid: ids.owner,
       project_uuid: null,
       member_uuids: [ids.me],
     });
+  });
+
+  await t.test('portfolio with industry + customer; blank text is stored as empty', async () => {
+    const database = fakeDatabase();
+    globalThis.fetch = database.fetch;
+    await service.createProduct(
+      scopeAs('super_admin'),
+      createInput({ kind: 'portfolio', industry: '  Kiến trúc ', customerName: '   ' }),
+    );
+    const body = database.rpc('crm_create_product').body;
+    assert.equal(body.product_kind, 'portfolio');
+    assert.equal(body.product_industry, 'Kiến trúc');
+    assert.equal(body.product_customer_name, null);
   });
 
   await t.test('owner may change link / description but nothing else', async () => {
@@ -166,6 +196,10 @@ test('products service (Tài sản → Sản phẩm)', async (t) => {
     );
     await rejectsWithStatus(
       service.updateProduct(scopeAs('employee'), ids.product, { kind: 'company' }),
+      403,
+    );
+    await rejectsWithStatus(
+      service.updateProduct(scopeAs('employee'), ids.product, { industry: 'Y tế' }),
       403,
     );
     assert.equal(second.rpc('crm_update_product'), undefined);
@@ -212,6 +246,8 @@ test('products service (Tài sản → Sản phẩm)', async (t) => {
         { id: ids.owner, fullName: 'Chủ sản phẩm', departmentName: 'Kinh doanh' },
       ]);
       assert.deepEqual(options.projects, [{ id: 'p-1', name: 'Ra mắt web' }]);
+      // Bỏ trùng không phân biệt hoa thường, theo bảng chữ cái tiếng Việt.
+      assert.deepEqual(options.industries, ['Ẩm thực', 'Bán lẻ', 'Giáo dục']);
       await rejectsWithStatus(
         service.getFormOptions(scopeAs('department_manager'), ids.deptB),
         403,
@@ -220,11 +256,22 @@ test('products service (Tài sản → Sản phẩm)', async (t) => {
     },
   );
 
+  await t.test('industry suggestions keep the most used spelling, then the capitalised one', () => {
+    assert.deepEqual(service.uniqueIndustries(['y tế', 'y tế', 'Y tế', 'Bán lẻ']), [
+      'Bán lẻ',
+      'y tế',
+    ]);
+    assert.deepEqual(service.uniqueIndustries(['nha khoa', 'Nha khoa']), ['Nha khoa']);
+    assert.deepEqual(service.uniqueIndustries([]), []);
+  });
+
   await t.test('schema rejects non-http links and empty updates', () => {
     assert.throws(() => createInput({ url: 'javascript:alert(1)' }));
     assert.throws(() => createInput({ url: 'shop.example.test' }));
     assert.throws(() => schema.updateProductSchema.parse({}));
     assert.throws(() => createInput({ status: 'deleted' }));
     assert.throws(() => createInput({ kind: 'vendor' }));
+    assert.throws(() => createInput({ industry: 'a'.repeat(121) }));
+    assert.throws(() => schema.updateProductSchema.parse({ customerName: 'a'.repeat(121) }));
   });
 });

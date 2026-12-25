@@ -22,6 +22,7 @@ export const PRODUCT_STATUS_META: Record<ProductStatus, { label: string; tone: B
 export const PRODUCT_KIND_LABELS: Record<ProductKind, string> = {
   company: 'Sản phẩm công ty',
   partner: 'Website doanh nghiệp hợp tác',
+  portfolio: 'Portfolio',
 };
 
 /** Đọc bộ lọc tab Sản phẩm từ URL; giá trị sai → mặc định. */
@@ -44,13 +45,15 @@ export const hasProductFilters = (params: ProductParams): boolean =>
 export const displayUrl = (url: string): string =>
   url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
-/** Giá trị form → body API ('' ở ô chọn / ô mô tả = null). */
+/** Giá trị form → body API ('' ở ô chọn / ô chữ tuỳ chọn = null). */
 export const productInputOf = (form: ProductForm): ProductInput => ({
   name: form.name,
   url: form.url,
   description: form.description || null,
   status: form.status,
   kind: form.kind,
+  industry: form.industry.trim() || null,
+  customerName: form.customerName.trim() || null,
   ownerEmployeeId: form.ownerEmployeeId,
   projectId: form.projectId || null,
   memberIds: form.memberIds,
@@ -64,6 +67,8 @@ export const productFormOf = (product: Product | undefined, departmentId: string
   description: product?.description ?? '',
   status: product?.status ?? 'developing',
   kind: product?.kind ?? 'company',
+  industry: product?.industry ?? '',
+  customerName: product?.customerName ?? '',
   ownerEmployeeId: product?.owner.id ?? '',
   projectId: product?.project?.id ?? '',
   memberIds: product?.members.map((member) => member.id) ?? [],

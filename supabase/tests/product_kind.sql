@@ -65,8 +65,10 @@ begin
       where n.nspname = 'public' and p.proname = 'crm_create_product') <> 1 then
     raise exception 'Còn nhiều hơn một crm_create_product';
   end if;
-  if has_function_privilege('authenticated',
-      'public.crm_create_product(uuid, uuid, text, text, text, text, uuid, uuid, uuid[], text)', 'execute') then
+  -- Tra theo tên (không ghi cứng chữ ký): migration sau có thể thêm tham số (vd. 20261109090000).
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname = 'crm_create_product'
+        and has_function_privilege('authenticated', p.oid, 'execute')) then
     raise exception 'authenticated không được gọi crm_create_product';
   end if;
   if has_table_privilege('authenticated', 'public.product_summaries', 'select') then

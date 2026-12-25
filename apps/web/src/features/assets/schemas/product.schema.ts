@@ -19,6 +19,8 @@ export const productFormSchema = z.object({
   description: z.string().trim().max(2000, 'Mô tả tối đa 2000 ký tự'),
   status: z.enum(PRODUCT_STATUSES),
   kind: z.enum(PRODUCT_KINDS),
+  industry: z.string().trim().max(120, 'Ngành nghề tối đa 120 ký tự'),
+  customerName: z.string().trim().max(120, 'Tên khách hàng tối đa 120 ký tự'),
   ownerEmployeeId: z.string().min(1, 'Vui lòng chọn người phụ trách chính'),
   projectId: z.string(),
   memberIds: z.array(z.string()).max(20, 'Tối đa 20 người cùng phụ trách'),

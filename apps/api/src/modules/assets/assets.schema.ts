@@ -4,7 +4,7 @@ import { PRODUCT_KINDS, PRODUCT_STATUSES } from './assets.types';
 
 export const uuidSchema = z.uuid();
 
-/** `?q=&departmentId=&status=&kind=&page=&pageSize=` — q tìm theo tên sản phẩm. */
+/** `?q=&departmentId=&status=&kind=&page=&pageSize=` — q tìm theo tên sản phẩm, ngành nghề, tên khách hàng. */
 export const listProductsQuerySchema = paginationSchema.extend({
   q: searchSchema,
   departmentId: z.uuid().optional(),
@@ -22,6 +22,16 @@ const url = z
   .max(2000, 'Link tối đa 2000 ký tự')
   .regex(/^https?:\/\/\S+$/i, 'Link phải bắt đầu bằng http:// hoặc https://');
 const description = z.string().trim().max(2000, 'Mô tả tối đa 2000 ký tự').nullable();
+// Chữ rỗng = để trống (DB cũng đổi '' thành null).
+const optionalText = (label: string) =>
+  z
+    .string()
+    .trim()
+    .max(120, `${label} tối đa 120 ký tự`)
+    .transform((value) => value || null)
+    .nullable();
+const industry = optionalText('Ngành nghề');
+const customerName = optionalText('Tên khách hàng');
 const memberIds = z.array(z.uuid()).max(20, 'Tối đa 20 người cùng phụ trách');
 
 export const createProductSchema = z.object({
@@ -31,6 +41,8 @@ export const createProductSchema = z.object({
   description: description.default(null),
   status: z.enum(PRODUCT_STATUSES).default('developing'),
   kind: z.enum(PRODUCT_KINDS).default('company'),
+  industry: industry.default(null),
+  customerName: customerName.default(null),
   ownerEmployeeId: z.uuid(),
   projectId: z.uuid().nullable().default(null),
   memberIds: memberIds.default([]),
@@ -44,6 +56,8 @@ export const updateProductSchema = z
     description,
     status: z.enum(PRODUCT_STATUSES),
     kind: z.enum(PRODUCT_KINDS),
+    industry,
+    customerName,
     ownerEmployeeId: z.uuid(),
     projectId: z.uuid().nullable(),
     memberIds,

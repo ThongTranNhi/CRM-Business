@@ -4,8 +4,8 @@ import type { ProductPermissions } from '../../lib/product-access';
 export const PRODUCT_STATUSES = ['developing', 'active', 'paused', 'discontinued'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
-/** Loại: sản phẩm công ty (mặc định) hoặc website doanh nghiệp hợp tác — tách khỏi trạng thái. */
-export const PRODUCT_KINDS = ['company', 'partner'] as const;
+/** Loại: sản phẩm công ty (mặc định), website doanh nghiệp hợp tác, portfolio — tách khỏi trạng thái. */
+export const PRODUCT_KINDS = ['company', 'partner', 'portfolio'] as const;
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
 
 export interface ProductPerson {
@@ -23,6 +23,10 @@ export interface Product {
   description: string | null;
   status: ProductStatus;
   kind: ProductKind;
+  /** Ngành nghề — chữ tự do, có thể trống. */
+  industry: string | null;
+  /** Tên khách hàng — chữ tự do, có thể trống (chưa có danh mục khách hàng). */
+  customerName: string | null;
   department: { id: string; name: string };
   project: { id: string; name: string } | null;
   /** Người phụ trách chính. */
@@ -40,4 +44,6 @@ export type ProductRecord = Omit<Product, 'permissions'>;
 export interface ProductFormOptions {
   people: { id: string; fullName: string; departmentName: string | null }[];
   projects: { id: string; name: string }[];
+  /** Ngành nghề đã nhập ở các sản phẩm khác — gợi ý để viết thống nhất. */
+  industries: string[];
 }

@@ -22,10 +22,15 @@ Không đủ quyền → `403 FORBIDDEN`. Người phụ trách gửi trường 
 
 ## GET `/api/assets/products?q=&departmentId=&status=&kind=&page=&pageSize=`
 
-Sản phẩm chưa xoá, thuộc phòng chưa xoá; sắp theo tên. `q` tìm theo tên (`%` `_` được escape). `status`:
+Sản phẩm chưa xoá, thuộc phòng chưa xoá; sắp theo tên. `q` tìm theo tên sản phẩm, ngành nghề **hoặc** tên khách
+hàng (`%` `_` được escape). `status`:
 `developing` (Đang phát triển) · `active` (Đang hoạt động) · `paused` (Tạm ngừng) · `discontinued` (Ngừng hẳn).
 `kind` (Loại, migration `20261022090000_product_kind.sql`, chốt 22/10/2026): `company` (Sản phẩm công ty, mặc định)
-· `partner` (Website doanh nghiệp hợp tác). Loại tách khỏi trạng thái: sản phẩm hợp tác vẫn có trạng thái riêng.
+· `partner` (Website doanh nghiệp hợp tác) · `portfolio` (Portfolio — migration `20261109090000_product_portfolio.sql`,
+chốt 09/11/2026). Loại tách khỏi trạng thái: sản phẩm hợp tác vẫn có trạng thái riêng.
+
+`industry` (Ngành nghề) và `customerName` (Khách hàng): chữ tự do, không bắt buộc, tối đa 120 ký tự, `null` khi
+trống (cùng migration `20261109090000`). Hệ thống chưa có danh mục khách hàng nên lưu tên dạng chữ.
 
 ```json
 {
@@ -37,6 +42,8 @@ Sản phẩm chưa xoá, thuộc phòng chưa xoá; sắp theo tên. `q` tìm th
       "description": "Trang bán hàng chính",
       "status": "active",
       "kind": "company",
+      "industry": "Bán lẻ",
+      "customerName": null,
       "department": { "id": "uuid", "name": "Kinh doanh" },
       "project": { "id": "uuid", "name": "Ra mắt web" },
       "owner": { "id": "uuid", "fullName": "Nguyễn An", "isArchived": false },
@@ -54,8 +61,10 @@ Sản phẩm chưa xoá, thuộc phòng chưa xoá; sắp theo tên. `q` tìm th
 
 ## GET `/api/assets/products/form-options?departmentId=`
 
-`{ data: { people: [{ id, fullName, departmentName }], projects: [{ id, name }] } }` — `people`: mọi nhân viên
-đang làm (mọi phòng, tối đa 1000); `projects`: dự án chưa lưu trữ của phòng đó.
+`{ data: { people: [{ id, fullName, departmentName }], projects: [{ id, name }], industries: string[] } }` —
+`people`: mọi nhân viên đang làm (mọi phòng, tối đa 1000); `projects`: dự án chưa lưu trữ của phòng đó;
+`industries`: ngành nghề đã nhập ở sản phẩm chưa lưu trữ (mọi phòng), bỏ trùng không phân biệt hoa thường, theo bảng
+chữ cái — để gợi ý khi gõ.
 
 ## POST `/api/assets/products`
 
@@ -66,20 +75,24 @@ Sản phẩm chưa xoá, thuộc phòng chưa xoá; sắp theo tên. `q` tìm th
   "url": "https://shop.example.com",
   "description": null,
   "status": "developing",
-  "kind": "company",
+  "kind": "portfolio",
+  "industry": "Kiến trúc",
+  "customerName": "Công ty ABC",
   "ownerEmployeeId": "uuid",
   "projectId": null,
   "memberIds": []
 }
 ```
 
-`201` + sản phẩm như một dòng của GET. `kind` không gửi → `company`. `url` bắt buộc `http://` / `https://` (chặn `javascript:`, `data:`… — schema
+`201` + sản phẩm như một dòng của GET. `kind` không gửi → `company`. `industry`, `customerName` không gửi / chuỗi
+rỗng → `null`. `url` bắt buộc `http://` / `https://` (chặn `javascript:`, `data:`… — schema
 và check DB). `memberIds` tối đa 20; người phụ trách chính có trong `memberIds` thì tự bỏ ra.
 
 ## PATCH `/api/assets/products/:id`
 
-Chỉ gửi trường cần đổi: `name`, `url`, `description` (null = xoá), `status`, `kind`, `ownerEmployeeId`, `projectId` (null =
-bỏ), `memberIds` (thay cả danh sách). Không đổi phòng ban. Đổi người phụ trách chính sang người đang cùng phụ trách →
+Chỉ gửi trường cần đổi: `name`, `url`, `description` (null = xoá), `status`, `kind`, `industry` / `customerName` (null
+hoặc chuỗi rỗng = xoá), `ownerEmployeeId`, `projectId` (null = bỏ), `memberIds` (thay cả danh sách). Ngành nghề,
+khách hàng chỉ người quản lý sửa được (như Loại). Không đổi phòng ban. Đổi người phụ trách chính sang người đang cùng phụ trách →
 người đó rời danh sách cùng phụ trách. Body rỗng → `400`.
 
 ## DELETE `/api/assets/products/:id`

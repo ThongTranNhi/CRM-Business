@@ -18,7 +18,7 @@ export function ProductFilters({ params, onChange }: ProductFiltersProps) {
     <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <SearchInput
         label="Tìm sản phẩm"
-        placeholder="Tìm theo tên sản phẩm"
+        placeholder="Tìm theo tên, ngành nghề, khách hàng"
         value={params.q}
         onSearch={(q) => onChange({ q })}
       />

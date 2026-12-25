@@ -5,7 +5,10 @@ import { PRODUCT_ERRORS } from './assets.errors';
 import type { CreateProductInput, ListProductsQuery, UpdateProductInput } from './assets.schema';
 import type { ProductKind, ProductRecord, ProductStatus } from './assets.types';
 
-/** Một dòng view product_summaries (migration 20261018090000; cột kind từ 20261022090000). */
+/**
+ * Một dòng view product_summaries (migration 20261018090000; kind từ 20261022090000; industry, customer_name từ
+ * 20261109090000).
+ */
 interface ProductSummaryRow {
   id: string;
   department_id: string;
@@ -17,6 +20,8 @@ interface ProductSummaryRow {
   description: string | null;
   status: ProductStatus;
   kind: ProductKind;
+  industry: string | null;
+  customer_name: string | null;
   updated_at: string;
   owner_employee_id: string;
   owner_name: string;
@@ -24,8 +29,8 @@ interface ProductSummaryRow {
   members: { id: string; name: string; isArchived: boolean }[];
 }
 const PRODUCT_SELECT =
-  'id,department_id,department_name,project_id,project_name,name,url,description,status,kind,updated_at,' +
-  'owner_employee_id,owner_name,owner_archived,members';
+  'id,department_id,department_name,project_id,project_name,name,url,description,status,kind,industry,' +
+  'customer_name,updated_at,owner_employee_id,owner_name,owner_archived,members';
 
 const toRecord = (row: ProductSummaryRow): ProductRecord => ({
   id: row.id,
@@ -34,6 +39,8 @@ const toRecord = (row: ProductSummaryRow): ProductRecord => ({
   description: row.description,
   status: row.status,
   kind: row.kind,
+  industry: row.industry,
+  customerName: row.customer_name,
   department: { id: row.department_id, name: row.department_name },
   project:
     row.project_id && row.project_name ? { id: row.project_id, name: row.project_name } : null,
@@ -49,6 +56,13 @@ const toRecord = (row: ProductSummaryRow): ProductRecord => ({
 /** Chỉ sản phẩm chưa lưu trữ, thuộc phòng chưa xoá (như Workspace — phòng đã xoá không còn hiện). */
 const visibleFilters = () => ({ archived_at: 'is.null', department_archived_at: 'is.null' });
 
+// Tìm theo tên sản phẩm, ngành nghề, tên khách hàng. Giá trị trong ngoặc kép để khoảng trắng / dấu chấm không phá
+// cú pháp `or`; trong ngoặc kép PostgREST coi `\` là escape → nhân đôi để `\_`, `\%` của searchSchema tới LIKE.
+const searchFilter = (raw: string) => {
+  const q = raw.replace(/\\/g, '\\\\');
+  return `(name.ilike."*${q}*",industry.ilike."*${q}*",customer_name.ilike."*${q}*")`;
+};
+
 export async function listProducts(env: Env, query: ListProductsQuery) {
   const params = new URLSearchParams({
     select: PRODUCT_SELECT,
@@ -56,7 +70,7 @@ export async function listProducts(env: Env, query: ListProductsQuery) {
     order: 'name,id',
     ...rangeParams(query),
   });
-  if (query.q) params.set('name', `ilike.*${query.q}*`);
+  if (query.q) params.set('or', searchFilter(query.q));
   if (query.departmentId) params.set('department_id', `eq.${query.departmentId}`);
   if (query.status) params.set('status', `eq.${query.status}`);
   if (query.kind) params.set('kind', `eq.${query.kind}`);
@@ -65,6 +79,19 @@ export async function listProducts(env: Env, query: ListProductsQuery) {
     `/rest/v1/product_summaries?${params}`,
   );
   return { rows: rows.map(toRecord), total };
+}
+
+/** Ngành nghề đã có ở sản phẩm chưa lưu trữ — gợi ý cho form (bỏ trùng ở service). */
+export async function listIndustries(env: Env): Promise<string[]> {
+  const params = new URLSearchParams({
+    select: 'industry',
+    archived_at: 'is.null',
+    industry: 'not.is.null',
+    order: 'industry',
+    limit: '1000',
+  });
+  const rows = await supabaseRequest<{ industry: string }[]>(env, `/rest/v1/products?${params}`);
+  return rows.map((row) => row.industry);
 }
 
 export async function findProduct(env: Env, productId: string): Promise<ProductRecord | null> {
@@ -94,6 +121,8 @@ export const createProduct = (env: Env, actorId: string, input: CreateProductInp
       product_description: input.description,
       product_status: input.status,
       product_kind: input.kind,
+      product_industry: input.industry,
+      product_customer_name: input.customerName,
       owner_uuid: input.ownerEmployeeId,
       project_uuid: input.projectId,
       member_uuids: input.memberIds,

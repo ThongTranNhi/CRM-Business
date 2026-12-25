@@ -5,6 +5,7 @@ import { useDepartmentOptions } from '@/features/departments';
 import { PRODUCT_KIND_LABELS, PRODUCT_STATUS_META } from '../assets.utils';
 import type { ProductForm, ProductFormErrors } from '../schemas/product.schema';
 import { PRODUCT_KINDS, PRODUCT_STATUSES, type ProductFormOptions } from '../types';
+import { ProductClientFields } from './ProductClientFields';
 import { ProductPeopleFields } from './ProductPeopleFields';
 
 interface ProductFormFieldsProps {
@@ -73,6 +74,12 @@ export function ProductFormFields({ form, errors, canEditAll, ...props }: Produc
               const kind = PRODUCT_KINDS.find((value) => value === event.target.value);
               if (kind) onChange({ kind });
             }}
+          />
+          <ProductClientFields
+            form={form}
+            errors={errors}
+            industries={props.options.data?.industries ?? []}
+            onChange={onChange}
           />
           <Select
             label="Trạng thái"
